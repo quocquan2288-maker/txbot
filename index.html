@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P. Quân Tool - Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent; /* Bỏ viền xanh khi chạm trên điện thoại */
+        }
+
+        body {
+            background-color: #000;
+            overflow: hidden; /* Ẩn cuộn ở body để quản lý cuộn từng màn hình riêng */
+        }
+
+        /* Khung chứa các màn hình */
+        .screen {
+            display: none; /* Ẩn mặc định */
+            width: 100%;
+            height: 100vh;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* ================= GIAO DIỆN AUTH (ĐĂNG NHẬP/ĐĂNG KÝ) ================= */
+        #auth-screen {
+            background: url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=1000&auto=format&fit=crop') no-repeat center center/cover;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .auth-box {
+            background: rgba(45, 45, 45, 0.95);
+            width: 90%;
+            max-width: 400px;
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            border: 1px solid #ffb703;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 2px solid #ffb703;
+            margin-bottom: 10px;
+            object-fit: cover;
+            background-color: #333;
+        }
+
+        h2 {
+            color: white;
+            margin-bottom: 20px;
+            font-size: 22px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .input-group i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ffb703;
+            font-size: 16px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px 15px 15px 45px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .input-group input:focus {
+            border: 1px solid #ffb703;
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .recaptcha-mock {
+            background: #222;
+            border: 1px solid #444;
+            border-radius: 5px;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .recaptcha-mock .checkbox {
+            width: 26px;
+            height: 26px;
+            background: white;
+            border-radius: 3px;
+            margin-right: 12px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        .recaptcha-mock .text { color: white; font-size: 13px; text-align: left; flex: 1; }
+        .recaptcha-mock .logo { text-align: right; display: flex; flex-direction: column; align-items: center; }
+        .recaptcha-mock img { width: 30px; }
+        .recaptcha-mock .logo span { font-size: 9px; color: #888; margin-top: 3px; }
+
+        .btn-main {
+            width: 100%;
+            padding: 15px;
+            background: #ffb703;
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 15px;
+            transition: 0.3s;
+        }
+
+        .switch-text { color: #ccc; font-size: 14px; margin-bottom: 15px; }
+        .switch-text span { color: #ffb703; font-weight: bold; cursor: pointer; }
+
+        .btn-contact {
+            width: 100%; padding: 12px; background: rgba(0, 0, 0, 0.3); color: white;
+            border: 1px solid #17a2b8; border-radius: 10px; font-weight: bold;
+            cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px;
+        }
+
+        #register-form { display: none; }
+
+        /* ================= GIAO DIỆN TRANG CHÍNH (DASHBOARD) ================= */
+        #dashboard-screen {
+            background: linear-gradient(180deg, #5c0000 0%, #1a0000 50%, #000000 100%);
+            flex-direction: column;
+            overflow-y: auto; /* Cho phép vuốt lên xuống */
+            padding: 20px;
+            padding-bottom: 100px; /* Tránh bị che bởi nút Telegram */
+            position: relative;
+        }
+
+        /* Hạt bụi vàng bay lơ lửng (Mô phỏng) */
+        .particles {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(#ffb703 1px, transparent 1px);
+            background-size: 40px 40px; opacity: 0.1; pointer-events: none;
+        }
+
+        /* Header */
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 25px; position: relative; z-index: 2;
+        }
+
+        .logo-title {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 26px; font-weight: 900; color: #ffdb58;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .menu-btn {
+            background: rgba(0,0,0,0.4); border: 1px solid #ff4444;
+            color: #ff4444; width: 40px; height: 40px; border-radius: 10px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 20px; cursor: pointer;
+        }
+
+        /* User Card */
+        .user-card {
+            background: #4a0000; border: 1px solid #ffdb58; border-radius: 15px;
+            padding: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            margin-bottom: 25px; position: relative; z-index: 2;
+        }
+
+        .user-info { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        .user-info i { color: #ffdb58; font-size: 20px; }
+        .user-info span { color: #aaa; font-size: 16px; }
+
+        .balance { display: flex; align-items: center; gap: 10px; }
+        .balance .amount { color: white; font-size: 32px; font-weight: bold; }
+        .balance .currency { background: #ffdb58; color: black; font-weight: bold; padding: 3px 8px; border-radius: 5px; font-size: 14px; }
+
+        /* Action Menu (4 Nút) */
+        .action-menu {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+            margin-bottom: 30px; position: relative; z-index: 2;
+        }
+
+        .action-item {
+            background: #330000; border-radius: 15px; padding: 15px 5px;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            border: 1px solid rgba(255,219,88,0.2); cursor: pointer; transition: 0.3s;
+        }
+
+        .action-item:hover { background: #4a0000; border-color: #ffdb58; }
+        .action-item .icon-circle {
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 2px solid #ffdb58; display: flex; justify-content: center; align-items: center;
+        }
+        .action-item .icon-circle i { color: #ffdb58; font-size: 18px; }
+        .action-item span { color: #ccc; font-size: 11px; font-weight: bold; text-align: center; }
+
+        /* Section Title */
+        .section-title {
+            color: #aaa; font-size: 16px; letter-spacing: 1px;
+            margin-bottom: 15px; display: flex; align-items: center; gap: 10px;
+        }
+
+        /* Game Grid */
+        .game-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;
+            position: relative; z-index: 2;
+        }
+
+        .game-card {
+            background: #330000; border-radius: 15px; padding: 15px;
+            display: flex; flex-direction: column; align-items: center;
+            border: 1px solid rgba(255,255,255,0.1); position: relative;
+        }
+
+        /* Hiệu ứng viền vàng cho ô đang chọn (XD88 trong ảnh) */
+        .game-card.active-border { border: 1px solid #ffdb58; box-shadow: 0 0 15px rgba(255,219,88,0.2); }
+
+        .game-card .vip-badge {
+            position: absolute; top: -10px; right: 10px;
+            background: #ffdb58; color: black; font-weight: bold; font-size: 10px;
+            padding: 3px 8px; border-radius: 10px;
+        }
+
+        .game-card img { width: 100%; border-radius: 10px; margin-bottom: 10px; border: 1px solid #555; aspect-ratio: 1/1; object-fit: cover; }
+        .game-card .game-name { color: white; font-weight: bold; font-size: 16px; margin-bottom: 10px; }
+        
+        .btn-activate {
+            width: 100%; padding: 10px; border-radius: 8px; border: none;
+            background: linear-gradient(to right, #ff3333, #cc0000); color: white;
+            font-weight: bold; font-size: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 5px;
+        }
+
+        /* Telegram FAB (Nút tròn nổi góc dưới phải) */
+        .fab-tele {
+            position: fixed; bottom: 20px; right: 20px;
+            width: 60px; height: 60px; background: #0088cc; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 10; cursor: pointer;
+        }
+        .fab-tele i { color: white; font-size: 30px; margin-left: -3px; }
+
+        /* --- CSS Cho Modal Mua Key --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: none; /* Ẩn mặc định */
+            justify-content: center; align-items: center; z-index: 100;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: #1a0000; border: 2px solid #ffdb58; border-radius: 20px;
+            width: 85%; max-width: 350px; padding: 25px 20px; text-align: center;
+            box-shadow: 0 0 30px rgba(255,219,88,0.3);
+        }
+        .modal-content h3 { color: #ffdb58; margin-bottom: 20px; font-size: 20px; }
+        .modal-content button {
+            width: 100%; padding: 15px; border-radius: 10px; font-weight: bold;
+            font-size: 14px; margin-bottom: 12px; border: none; cursor: pointer;
+        }
+        .btn-red { background: linear-gradient(to right, #e60000, #ff4d4d); color: white; }
+        .btn-white { background: white; color: black; }
+        .btn-close-modal { background: transparent !important; color: #888 !important; margin-bottom: 0 !important; }
+
+        /* --- CSS Cho Màn hình Store Key --- */
+        #store-screen {
+            background: linear-gradient(180deg, #5c0000 0%, #1a0000 50%, #000000 100%);
+            flex-direction: column; overflow-y: auto; padding: 20px; position: relative;
+        }
+        .store-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; z-index: 2;}
+        .back-btn { color: #ffdb58; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .store-title { color: #ffdb58; font-weight: 900; font-size: 18px; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); }
+        
+        .download-banner {
+            background: linear-gradient(to right, #ff4d4d, #ffdb58); border-radius: 15px;
+            padding: 15px; text-align: center; color: white; font-weight: bold; font-size: 18px; margin-bottom: 20px; z-index: 2;
+        }
+        .download-banner span { display: block; font-size: 12px; font-weight: normal; margin-top: 5px; }
+        
+        .store-user-info {
+            background: transparent; border: 1px solid #444; border-radius: 15px;
+            padding: 15px; text-align: center; margin-bottom: 25px; z-index: 2;
+        }
+        .store-user-info .label { color: #aaa; font-size: 12px; margin-bottom: 5px; letter-spacing: 1px; }
+        .store-user-info .balance-large { color: white; font-size: 35px; font-weight: bold; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        .store-user-info .currency { font-size: 16px; color: #ffdb58; }
+
+        .key-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; z-index: 2; padding-bottom: 50px;}
+        .key-card {
+            background: #330000; border: 1px solid #555; border-radius: 15px;
+            padding: 15px 10px; text-align: center; position: relative;
+        }
+        .key-card.best { border-color: #ffdb58; }
+        .key-card .best-badge {
+            position: absolute; top: -10px; right: 10px; background: #ffdb58;
+            color: black; font-weight: bold; font-size: 10px; padding: 3px 8px; border-radius: 5px;
+        }
+        .key-name { color: white; font-size: 12px; font-weight: bold; margin-bottom: 5px; }
+        .key-price { color: #ffdb58; font-size: 24px; font-weight: 900; margin-bottom: 10px; }
+        .key-time { color: #aaa; font-size: 11px; margin-bottom: 15px; }
+        .key-card button {
+            width: 100%; padding: 10px; border-radius: 8px; border: none; font-weight: bold; font-size: 12px;
+        }
+        .btn-buy-disabled { background: #444; color: #888; }
+        .btn-buy-active { background: #ffdb58; color: black; cursor: pointer; box-shadow: 0 0 10px rgba(255,219,88,0.5); }
+
+        /* --- CSS Cho Màn hình Tài Khoản --- */
+        #account-screen {
+            background: linear-gradient(180deg, #4a0000 0%, #2a0000 30%, #000000 100%);
+            flex-direction: column; overflow-y: auto; padding: 20px; position: relative;
+        }
+        .acc-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 25px; position: relative; z-index: 2; color: #ffdb58; font-size: 20px;
+        }
+        .acc-back-btn, .acc-menu-btn { cursor: pointer; width: 40px; height: 40px; display: flex; justify-content: center; align-items: center; border-radius: 10px;}
+        .acc-menu-btn { border: 1px solid rgba(255, 68, 68, 0.5); color: #ff4444;}
+        .acc-title { font-weight: bold; }
+
+        .acc-profile-card {
+            background: linear-gradient(135deg, rgba(80,0,0,0.8), rgba(40,0,0,0.8));
+            border: 1px solid #ffdb58; border-radius: 15px; padding: 20px;
+            margin-bottom: 25px; position: relative; z-index: 2; box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+        .acc-profile-top { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
+        .acc-avatar-wrapper { position: relative; }
+        .acc-avatar-wrapper img { width: 70px; height: 70px; border-radius: 50%; border: 2px solid #ffdb58; object-fit: cover;}
+        .acc-vip-badge {
+            position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%);
+            background: #ffdb58; color: black; font-size: 10px; font-weight: bold;
+            padding: 2px 6px; border-radius: 5px; border: 1px solid #000;
+        }
+        .acc-info { flex: 1; }
+        .acc-username { color: #ffdb58; font-size: 18px; font-weight: bold; margin-bottom: 5px; }
+        .acc-detail { color: #ccc; font-size: 13px; margin-bottom: 3px; display: flex; align-items: center; gap: 8px;}
+        .acc-detail i { color: #ffdb58; width: 15px; text-align: center; }
+        .acc-label { background: #ffdb58; color: black; padding: 1px 4px; border-radius: 3px; font-size: 10px; font-weight: bold;}
+
+        .acc-action-buttons { display: flex; gap: 10px; }
+        .acc-action-buttons button {
+            flex: 1; padding: 12px; border-radius: 8px; border: none;
+            font-weight: bold; font-size: 14px; cursor: pointer; color: white;
+        }
+        .btn-deposit { background: linear-gradient(to right, #cc0000, #ff3333); }
+        .btn-withdraw { background: linear-gradient(to right, #006600, #33cc33); }
+
+        .acc-menu-list { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding-bottom: 80px;}
+        .acc-menu-item {
+            background: rgba(45,0,0,0.6); border: 1px solid rgba(255,219,88,0.3);
+            border-radius: 12px; padding: 18px 20px; display: flex;
+            justify-content: space-between; align-items: center; color: #ffdb58; cursor: pointer;
+            transition: 0.3s;
+        }
+        .acc-menu-item:active { background: #4a0000; }
+        .acc-menu-left { display: flex; align-items: center; gap: 15px; font-size: 15px; }
+        .acc-menu-left i { font-size: 18px; width: 20px; text-align: center; }
+
+        /* --- CSS CHO GIAO DIỆN NẠP TIỀN BƯỚC 1 & 2 --- */
+        #deposit-step1-screen, #deposit-step2-screen {
+            background: linear-gradient(180deg, #4a0000 0%, #1a0000 50%, #000000 100%);
+            flex-direction: column; overflow-y: auto; padding: 20px; position: relative; align-items: center;
+        }
+        .deposit-box {
+            background: rgba(45,0,0,0.8); border: 1px solid rgba(255,219,88,0.5);
+            border-radius: 15px; padding: 30px 20px; width: 100%; max-width: 400px;
+            text-align: center; position: relative; z-index: 2; box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            margin-top: 20px;
+        }
+        .deposit-input {
+            width: 100%; padding: 15px; border-radius: 10px; background: rgba(0,0,0,0.5);
+            border: 1px solid #ffdb58; color: white; font-size: 24px; text-align: center;
+            font-weight: bold; outline: none; margin-top: 10px; margin-bottom: 5px;
+        }
+        .btn-deposit-submit {
+            width: 100%; padding: 15px; border-radius: 10px; background: #ffdb58; color: #000;
+            font-weight: bold; font-size: 16px; border: none; cursor: pointer; margin-top: 15px;
+            box-shadow: 0 0 15px rgba(255,219,88,0.4);
+        }
+        .timer-badge {
+            background: #000; color: #ffdb58; border: 1px solid #ffdb58; padding: 5px 15px;
+            border-radius: 20px; font-weight: bold; font-size: 14px; display: inline-block;
+            position: absolute; top: -15px; left: 50%; transform: translateX(-50%); z-index: 5;
+        }
+        .qr-container {
+            background: white; padding: 10px; border-radius: 15px; margin-bottom: 20px; border: 2px solid #ffdb58;
+        }
+        .bank-info-box {
+            background: rgba(0,0,0,0.4); border-radius: 10px; padding: 15px; text-align: left;
+        }
+        .info-row {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding: 10px 0;
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { color: #aaa; font-size: 11px; font-weight: bold; }
+        .info-value { color: white; font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 8px;}
+        .btn-copy {
+            background: rgba(255,219,88,0.2); color: #ffdb58; border: 1px solid #ffdb58;
+            padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: bold; cursor: pointer;
+        }
+        .btn-confirm-transfer {
+            width: 100%; padding: 15px; border-radius: 10px; background: linear-gradient(to right, #008000, #00b300); color: white;
+            font-weight: bold; font-size: 14px; border: none; cursor: pointer; margin-top: 20px;
+            box-shadow: 0 0 15px rgba(0,179,0,0.4);
+        }
+
+
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen" class="screen active">
+        <div class="auth-box">
+            <img src="https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg" alt="Avatar" class="avatar">
+            
+            <div id="login-form">
+                <h2>LOGIN</h2>
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="login-user" placeholder="Tên đăng nhập">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="login-pass" placeholder="Mật khẩu">
+                </div>
+                <div class="recaptcha-mock">
+                    <div style="display: flex; align-items: center;">
+                        <div class="checkbox" id="captcha-box-login" onclick="verifyCaptcha('login')"></div>
+                        <div class="text">Tôi không phải là người máy</div>
+                    </div>
+                    <div class="logo">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/RecaptchaLogo.svg/1200px-RecaptchaLogo.svg.png" alt="reCAPTCHA">
+                        <span>reCAPTCHA</span>
+                    </div>
+                </div>
+                <button class="btn-main" onclick="processLogin()">ĐĂNG NHẬP</button>
+                <p class="switch-text">Bạn chưa có tài khoản? <span onclick="toggleForm('register')">Đăng ký ngay</span></p>
+                <button class="btn-contact"><i class="fab fa-telegram-plane"></i> LIÊN HỆ ADMIN</button>
+            </div>
+
+            <div id="register-form">
+                <h2>ĐĂNG KÝ</h2>
+                <div class="input-group">
+                    <i class="fas fa-id-card"></i>
+                    <input type="text" id="reg-user" placeholder="Tên tài khoản">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-at"></i>
+                    <input type="email" id="reg-email" placeholder="Email">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="reg-pass" placeholder="Mật khẩu">
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-shield-halved"></i>
+                    <input type="password" id="reg-repass" placeholder="Xác nhận mật khẩu">
+                </div>
+                <div class="recaptcha-mock">
+                    <div style="display: flex; align-items: center;">
+                        <div class="checkbox" id="captcha-box-register" onclick="verifyCaptcha('register')"></div>
+                        <div class="text">Tôi không phải là người máy</div>
+                    </div>
+                    <div class="logo">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/RecaptchaLogo.svg/1200px-RecaptchaLogo.svg.png" alt="reCAPTCHA">
+                        <span>reCAPTCHA</span>
+                    </div>
+                </div>
+                <button class="btn-main" onclick="processRegister()">TẠO TÀI KHOẢN</button>
+                <p class="switch-text" style="margin-bottom: 0;">Đã có tài khoản? <span onclick="toggleForm('login')">Đăng nhập ngay</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="screen">
+        <div class="particles"></div>
+        
+        <div class="header">
+            <div class="logo-title">
+                <i class="fa-solid fa-dragon"></i> P. Quân tool
+            </div>
+            <div class="menu-btn" onclick="alert('Mở menu cài đặt')">
+                <i class="fa-solid fa-ellipsis-vertical"></i>
+            </div>
+        </div>
+
+        <div class="user-card">
+            <div class="user-info">
+                <i class="fa-solid fa-crown"></i>
+                <span id="display-username">Đang tải...</span> 
+            </div>
+            <div class="balance">
+                <span class="amount">0</span>
+                <span class="currency">VNĐ</span>
+            </div>
+        </div>
+
+        <div class="action-menu">
+            <div class="action-item" onclick="openBuyModal()">
+                <div class="icon-circle"><i class="fa-solid fa-key"></i></div>
+                <span>MUA KEY</span>
+            </div>
+            <div class="action-item" onclick="goToAccount()">
+                <div class="icon-circle"><i class="fa-solid fa-user-gear"></i></div>
+                <span>TÀI KHOẢN</span>
+            </div>
+                        <div class="action-item" onclick="goToDepositStep1()">
+                <div class="icon-circle"><i class="fa-solid fa-building-columns"></i></div>
+                <span>NẠP BANK</span>
+            </div>
+            <div class="action-item" onclick="alert('Lịch sử giao dịch')">
+                <div class="icon-circle"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                <span>LỊCH SỬ</span>
+            </div>
+        </div>
+
+        <div class="section-title">
+            <i class="fa-solid fa-fire"></i> SẢNH GAME VIP
+        </div>
+
+        <div class="game-grid">
+            <div class="game-card">
+                <div class="vip-badge">VIP</div>
+                <img src="https://i.pinimg.com/736x/21/df/b9/21dfb9b66d405786ed04ca4d2e825a0a.jpg" alt="Sunwin">
+                <div class="game-name">Sunwin</div>
+                <button class="btn-activate"><i class="fa-solid fa-bolt"></i> KÍCH HOẠT</button>
+            </div>
+            <div class="game-card">
+                <img src="https://i.pinimg.com/736x/87/b9/6d/87b96dc63eeb6d2eb1b0c03da6b31e9c.jpg" alt="789Club">
+                <div class="game-name">789Club</div>
+                <button class="btn-activate"><i class="fa-solid fa-bolt"></i> KÍCH HOẠT</button>
+            </div>
+            <div class="game-card">
+                <div class="vip-badge">VIP</div>
+                <img src="https://i.pinimg.com/736x/c5/ba/eb/c5baeb65f128be2a8685e13d1000f07b.jpg" alt="Hitclub">
+                <div class="game-name">Hitclub</div>
+                <button class="btn-activate"><i class="fa-solid fa-bolt"></i> KÍCH HOẠT</button>
+            </div>
+            <div class="game-card">
+                <img src="https://i.pinimg.com/736x/cf/f3/f9/cff3f9d3bdfd92415174092b7617a228.jpg" alt="B52">
+                <div class="game-name">B52</div>
+                <button class="btn-activate"><i class="fa-solid fa-bolt"></i> KÍCH HOẠT</button>
+            </div>
+            <div class="game-card active-border">
+                <div class="vip-badge">VIP</div>
+                <img src="https://i.pinimg.com/736x/e4/f7/59/e4f759c5d0e7033502ea8b0d4cbe1138.jpg" alt="XD88">
+                <div class="game-name">XD88</div>
+                <button class="btn-activate"><i class="fa-solid fa-bolt"></i> KÍCH HOẠT</button>
+            </div>
+            <div class="game-card">
+                <div class="vip-badge">VIP</div>
+                <img src="https://i.pinimg.com/736x/2c/64/07/2c6407ec41e3a4e98f451f5fa73887b4.jpg" alt="Sao789">
+                <div class="game-name">Sao789</div>
+                <button class="btn-activate"><i class="fa-solid fa-bolt"></i> KÍCH HOẠT</button>
+            </div>
+        </div>
+
+        <div class="fab-tele">
+            <i class="fa-brands fa-telegram"></i>
+        </div>
+    </div>
+
+    <div id="buy-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3>MUA KEY NGAY</h3>
+            <button class="btn-red" onclick="goToStore()">ANDROID VS IOS</button>
+            <button class="btn-white" onclick="window.location.href='https://zalo.me/0387836929'">ZALO: 0387836929</button>
+            <button class="btn-close-modal" onclick="closeBuyModal()">Đóng</button>
+        </div>
+    </div>
+
+    <div id="store-screen" class="screen">
+        <div class="particles"></div>
+        <div class="store-header">
+            <div class="back-btn" onclick="goBackToDashboard()"><i class="fa-solid fa-chevron-left"></i> QUAY LẠI</div>
+            <div class="store-title">STORE KEY VIP</div>
+        </div>
+
+        <div class="download-banner">
+            <i class="fa-solid fa-robot"></i> CHI TIẾT & TẢI APK VIP
+            <span>Tích hợp 13+ sảnh game đổi thưởng</span>
+        </div>
+
+        <div class="store-user-info">
+            <div class="label">TÀI KHOẢN: <span id="store-username"></span></div>
+            <div class="balance-large"><span id="store-balance">0</span> <span class="currency">VNĐ</span></div>
+        </div>
+
+        <div class="key-grid" id="key-grid-container"></div>
+    </div>
+
+        <div id="account-screen" class="screen">
+        <div class="particles"></div>
+        
+        <div class="acc-header">
+            <div class="acc-back-btn" onclick="goBackFromAccount()"><i class="fa-solid fa-arrow-left"></i></div>
+            <div class="acc-title">Tài Khoản</div>
+            <div class="acc-menu-btn"><i class="fa-solid fa-ellipsis-vertical"></i></div>
+        </div>
+
+        <div class="acc-profile-card">
+            <div class="acc-profile-top">
+                <div class="acc-avatar-wrapper">
+                    <img src="https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg" alt="Avatar">
+                    <div class="acc-vip-badge">VIP</div>
+                </div>
+                <div class="acc-info">
+                    <div class="acc-username" id="acc-username">Đang tải...</div>
+                    <div class="acc-detail"><span class="acc-label">ID</span> <span id="acc-id">#102938</span></div>
+                    <div class="acc-detail"><i class="fa-solid fa-envelope"></i> <span id="acc-email">example@gmail.com</span></div>
+                    <div class="acc-detail"><i class="fa-solid fa-mobile-screen"></i> <span>09****8888</span></div>
+                </div>
+            </div>
+            
+            <div class="acc-action-buttons">
+                <button class="btn-deposit" onclick="alert('Mở trang Nạp Tiền')">NẠP TIỀN</button>
+                <button class="btn-withdraw" onclick="alert('Mở trang Rút Tiền')">RÚT TIỀN</button>
+            </div>
+        </div>
+
+        <div class="acc-menu-list">
+            <div class="acc-menu-item" onclick="alert('Chức năng Nạp tiền')">
+                <div class="acc-menu-left"><i class="fa-solid fa-coins"></i> Nạp tiền</div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+            <div class="acc-menu-item" onclick="alert('Chức năng Rút tiền')">
+                <div class="acc-menu-left"><i class="fa-regular fa-paper-plane"></i> Rút tiền</div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+            <div class="acc-menu-item" onclick="alert('Chức năng Thêm thẻ ngân hàng')">
+                <div class="acc-menu-left"><i class="fa-solid fa-building-columns"></i> Thêm tài khoản ngân hàng</div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+            <div class="acc-menu-item" onclick="alert('Chức năng Lịch sử')">
+                <div class="acc-menu-left"><i class="fa-solid fa-file-invoice-dollar"></i> Lịch sử giao dịch</div>
+                <i class="fa-solid fa-chevron-right"></i>
+            </div>
+        </div>
+
+        <div class="fab-tele">
+            <i class="fa-brands fa-telegram"></i>
+        </div>
+    </div>
+
+              <div id="deposit-step1-screen" class="screen">
+        <div class="particles"></div>
+        <div class="acc-header" style="width: 100%; margin-bottom: 20px;">
+            <div class="acc-back-btn" onclick="goBackFromDeposit()"><i class="fa-solid fa-chevron-left"></i> QUAY LẠI</div>
+            <div class="acc-title" style="color: #ffdb58; text-transform: uppercase;">NẠP TIỀN VIP</div>
+            <div style="width: 40px;"></div>
+        </div>
+
+        <div class="deposit-box">
+            <h3 style="color: #ffdb58; font-size: 14px; text-transform: uppercase; margin-bottom: 10px;">BƯỚC 1: NHẬP SỐ TIỀN MUỐN NẠP</h3>
+            <input type="number" id="deposit-amount" class="deposit-input" placeholder="0">
+            <p style="color: #aaa; font-size: 12px;">Mức nạp tối thiểu: <span style="color: #ffdb58; font-weight: bold;">10,000 VNĐ</span></p>
+            
+            <button class="btn-deposit-submit" onclick="processDepositStep1()">
+                <i class="fa-solid fa-plus-circle"></i> TẠO LỆNH NẠP TIỀN
+            </button>
+        </div>
+    </div>
+
+    <div id="deposit-step2-screen" class="screen">
+        <div class="particles"></div>
+        
+        <div class="deposit-box" style="padding: 20px 15px;">
+            <div class="timer-badge" id="deposit-timer">05:00</div>
+            <h3 style="color: #ffdb58; font-size: 14px; text-transform: uppercase; margin-bottom: 15px; margin-top: 5px;">BƯỚC 2: QUÉT MÃ QR THANH TOÁN</h3>
+            
+            <div class="qr-container">
+                <img id="qr-image" src="" alt="QR Code" style="width: 100%; border-radius: 10px;">
+            </div>
+
+            <div class="bank-info-box">
+                <div class="info-row">
+                    <span class="info-label">NGÂN HÀNG</span>
+                    <span class="info-value">MBBANK</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">CHỦ TÀI KHOẢN</span>
+                    <span class="info-value">PHAN QUOC QUAN</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">SỐ TÀI KHOẢN</span>
+                    <span class="info-value">00017402008 <button class="btn-copy" onclick="copyText('00017402008')">COPY</button></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">SỐ TIỀN NẠP</span>
+                    <span class="info-value" id="display-deposit-amount" style="color: #ffdb58;">0đ <button class="btn-copy" onclick="copyText(document.getElementById('deposit-amount').value)">COPY</button></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">NỘI DUNG CHUYỂN</span>
+                    <span class="info-value"><span id="display-deposit-memo" style="color: #ffdb58;"></span> <button class="btn-copy" onclick="copyText(document.getElementById('display-deposit-memo').innerText)">COPY</button></span>
+                </div>
+                <p style="color: #ff4444; font-size: 11px; text-align: center; margin-top: 10px; font-weight: bold;"><i class="fa-solid fa-circle-exclamation"></i> Vui lòng nhập đúng nội dung chuyển khoản!</p>
+            </div>
+
+            <button class="btn-confirm-transfer" onclick="confirmTransfer()">XÁC NHẬN ĐÃ CHUYỂN KHOẢN</button>
+            <p style="color: #aaa; font-size: 11px; text-align: center; margin-top: 15px; line-height: 1.5;">Lưu ý: Sau khi chuyển tiền thành công, vui lòng bấm nút "Xác nhận đã chuyển khoản" bên trên để hệ thống xử lý cộng tiền.</p>
+        </div>
+    </div>
+
+          
+            <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <script>
+        // 1. KHỞI TẠO KẾT NỐI VỚI KHO DỮ LIỆU CỦA BẠN (QUANTOOL2026)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAGxh2jjHkfjPrf5ZtsaNca36cLplLRbAQ",
+            authDomain: "quantool2026.firebaseapp.com",
+            databaseURL: "https://quantool2026-default-rtdb.firebaseio.com",
+            projectId: "quantool2026",
+            storageBucket: "quantool2026.firebasestorage.app",
+            messagingSenderId: "43577378801",
+            appId: "1:43577378801:web:9293ec86d11d5c789c6650"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Các biến cục bộ
+        let captchaStatus = { login: false, register: false };
+        let currentActiveUser = ""; 
+        let currentUserBalance = 0;
+
+        // ================= XỬ LÝ ĐĂNG KÝ =================
+        function processRegister() {
+            let user = document.getElementById('reg-user').value.trim();
+            let email = document.getElementById('reg-email').value.trim();
+            let pass = document.getElementById('reg-pass').value;
+            let repass = document.getElementById('reg-repass').value;
+
+            if(user == "" || email == "" || pass == "" || repass == "") { alert("Vui lòng điền đủ thông tin!"); return; }
+            if(pass !== repass) { alert("Mật khẩu không khớp!"); return; }
+            if(!captchaStatus['register']) { alert("Vui lòng xác minh Captcha!"); return; }
+
+            // Quét lên Google xem tài khoản đã tồn tại chưa
+            database.ref('database_nguoidung/' + user).once('value', (snapshot) => {
+                if(snapshot.exists()) {
+                    alert("❌ Tên tài khoản này đã có người sử dụng!");
+                } else {
+                    // Tạo nick mới trên Google
+                    database.ref('database_nguoidung/' + user).set({
+                        email: email,
+                        password: pass,
+                        balance: 0,
+                        banned: false
+                    });
+                    alert("🎉 Đăng ký thành công! Hãy đăng nhập.");
+                    document.getElementById('reg-user').value = ""; document.getElementById('reg-pass').value = ""; document.getElementById('reg-repass').value = "";
+                    toggleForm('login');
+                    document.getElementById('login-user').value = user;
+                }
+            });
+        }
+
+        // ================= XỬ LÝ ĐĂNG NHẬP (LẮNG NGHE SỐ DƯ TỰ ĐỘNG) =================
+        function processLogin() {
+            let user = document.getElementById('login-user').value.trim();
+            let pass = document.getElementById('login-pass').value;
+
+            if(user == "" || pass == "") { alert("Nhập đủ tài khoản và mật khẩu!"); return; }
+            if(!captchaStatus['login']) { alert("Vui lòng xác minh Captcha!"); return; }
+
+            // Tải dữ liệu nick từ Google về kiểm tra
+            database.ref('database_nguoidung/' + user).once('value', (snapshot) => {
+                if(!snapshot.exists()) { alert("❌ Tài khoản không tồn tại!"); return; }
+                
+                let userData = snapshot.val();
+                if(userData.password !== pass) { alert("❌ Sai mật khẩu!"); return; }
+                if(userData.banned) { alert("❌ Tài khoản của bạn đã bị khóa bởi Admin!"); return; }
+
+                // Đăng nhập thành công!
+                currentActiveUser = user;
+                document.getElementById('display-username').innerText = user;
+                
+                // PHÉP THUẬT: Bật máy quét tự động cập nhật tiền mỗi khi Admin cộng tiền
+                database.ref('database_nguoidung/' + user + '/balance').on('value', (balSnap) => {
+                    currentUserBalance = balSnap.val() || 0;
+                    document.querySelector('.balance .amount').innerText = parseInt(currentUserBalance).toLocaleString('vi-VN');
+                    document.getElementById('store-balance').innerText = parseInt(currentUserBalance).toLocaleString('vi-VN');
+                });
+
+                document.getElementById('auth-screen').classList.remove('active');
+                document.getElementById('dashboard-screen').classList.add('active');
+            });
+        }
+
+        // ================= XỬ LÝ XÁC NHẬN NẠP TIỀN =================
+        function confirmTransfer() {
+            let amountStr = document.getElementById('display-deposit-amount').innerText.replace(/\D/g, ''); 
+            let amount = parseInt(amountStr);
+            let memo = document.getElementById('display-deposit-memo').innerText;
+
+            let depositId = Date.now(); // Tạo mã ID giao dịch
+
+            // Bắn hóa đơn lên Google
+            database.ref('database_naptien/' + depositId).set({
+                id: depositId,
+                user: currentActiveUser,
+                amount: amount,
+                memo: memo,
+                time: new Date().toLocaleString('vi-VN'),
+                status: 'pending' // Chờ duyệt
+            });
+
+            alert("✅ Đã gửi yêu cầu xác nhận!\nHệ thống sẽ kiểm tra và tự động cộng tiền.");
+            goBackFromDeposit(); 
+        }
+
+        // ================= CÁC HÀM GIAO DIỆN KHÁC (GIỮ NGUYÊN) =================
+        function toggleForm(formType) {
+            if (formType === 'register') { document.getElementById('login-form').style.display = 'none'; document.getElementById('register-form').style.display = 'block'; } 
+            else { document.getElementById('register-form').style.display = 'none'; document.getElementById('login-form').style.display = 'block'; }
+        }
+        function verifyCaptcha(type) {
+            if (captchaStatus[type]) return; 
+            let box = document.getElementById('captcha-box-' + type); box.innerHTML = '<i class="fas fa-spinner fa-spin" style="color: #4285F4;"></i>';
+            setTimeout(() => { box.innerHTML = '<i class="fas fa-check" style="color: #0F9D58;"></i>'; captchaStatus[type] = true; }, 1000);
+        }
+        function goToAccount() {
+            document.getElementById('dashboard-screen').classList.remove('active'); document.getElementById('account-screen').classList.add('active');
+            document.getElementById('acc-username').innerText = currentActiveUser.toUpperCase();
+            let randomId = Math.floor(Math.random() * 900000) + 100000; document.getElementById('acc-id').innerText = "#" + randomId;
+            // Kéo email từ DB
+            database.ref('database_nguoidung/' + currentActiveUser + '/email').once('value', (snap) => {
+                document.getElementById('acc-email').innerText = snap.val();
+            });
+        }
+        function goBackFromAccount() { document.getElementById('account-screen').classList.remove('active'); document.getElementById('dashboard-screen').classList.add('active'); }
+        function openBuyModal() { document.getElementById('buy-modal').classList.add('active'); }
+        function closeBuyModal() { document.getElementById('buy-modal').classList.remove('active'); }
+        function goBackToDashboard() { document.getElementById('store-screen').classList.remove('active'); document.getElementById('dashboard-screen').classList.add('active'); }
+        function goToStore() { closeBuyModal(); document.getElementById('dashboard-screen').classList.remove('active'); document.getElementById('store-screen').classList.add('active'); renderStoreData(); }
+        
+        const keyPackages = [ { name: "KEY 1 NGÀY", price: 35000, time: "1 Ngày", isBest: false }, { name: "KEY 3 NGÀY", price: 70000, time: "3 Ngày", isBest: false }, { name: "KEY 7 NGÀY", price: 120000, time: "7 Ngày", isBest: true }, { name: "KEY 1 THÁNG", price: 175000, time: "30 Ngày", isBest: true } ];
+        function renderStoreData() {
+            document.getElementById('store-username').innerText = currentActiveUser.toUpperCase();
+            let grid = document.getElementById('key-grid-container'); grid.innerHTML = "";
+            for(let i = 0; i < keyPackages.length; i++) {
+                let pkg = keyPackages[i]; let isAffordable = currentUserBalance >= pkg.price;
+                let btnClass = isAffordable ? "btn-buy-active" : "btn-buy-disabled"; let btnText = isAffordable ? "MUA NGAY" : "KHÔNG ĐỦ TIỀN";
+                let bestTag = pkg.isBest ? `<div class="best-badge">BEST</div>` : ""; let cardClass = pkg.isBest ? "key-card best" : "key-card";
+                grid.innerHTML += `<div class="${cardClass}">${bestTag}<div class="key-name">${pkg.name}</div><div class="key-price">${pkg.price / 1000}K</div><div class="key-time"><i class="fa-regular fa-clock"></i> Thời hạn: ${pkg.time}</div><button class="${btnClass}" ${isAffordable ? `onclick="alert('Chức năng bảo trì!')"` : ""}>${btnText}</button></div>`;
+            }
+        }
+        
+        let depositTimerInterval;
+        function goToDepositStep1() { document.getElementById('dashboard-screen').classList.remove('active'); document.getElementById('deposit-step1-screen').classList.add('active'); document.getElementById('deposit-amount').value = ''; }
+        function goBackFromDeposit() { clearInterval(depositTimerInterval); document.getElementById('deposit-step1-screen').classList.remove('active'); document.getElementById('deposit-step2-screen').classList.remove('active'); document.getElementById('dashboard-screen').classList.add('active'); }
+        function processDepositStep1() {
+            let amount = document.getElementById('deposit-amount').value;
+            if(amount === "" || parseInt(amount) < 10000) { alert("Nạp tối thiểu 10,000 VNĐ"); return; }
+            let randomMemo = "VIP" + Math.floor(Math.random() * 900000 + 100000);
+            document.getElementById('display-deposit-amount').innerText = parseInt(amount).toLocaleString('vi-VN') + "đ";
+            document.getElementById('display-deposit-memo').innerText = randomMemo;
+            let qrUrl = `https://img.vietqr.io/image/MB-00017402008-compact2.png?amount=${amount}&addInfo=${randomMemo}&accountName=${encodeURIComponent("PHAN QUOC QUAN")}`;
+            document.getElementById('qr-image').src = qrUrl;
+            document.getElementById('deposit-step1-screen').classList.remove('active'); document.getElementById('deposit-step2-screen').classList.add('active');
+            startDepositTimer(300, document.getElementById('deposit-timer'));
+        }
+        function startDepositTimer(duration, display) {
+            clearInterval(depositTimerInterval); let timer = duration, minutes, seconds;
+            depositTimerInterval = setInterval(() => {
+                minutes = parseInt(timer / 60, 10); seconds = parseInt(timer % 60, 10);
+                minutes = minutes < 10 ? "0" + minutes : minutes; seconds = seconds < 10 ? "0" + seconds : seconds;
+                display.textContent = minutes + ":" + seconds;
+                if (--timer < 0) { clearInterval(depositTimerInterval); alert("⏳ Đã hết thời gian nạp!"); goBackFromDeposit(); }
+            }, 1000);
+        }
+        function copyText(text) { navigator.clipboard.writeText(text).then(() => { alert("✅ Đã copy: " + text); }); }
+    </script>
+
+
+
+</body>
+</html>

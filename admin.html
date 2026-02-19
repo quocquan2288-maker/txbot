@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent;}
+        
+        :root {
+            --bg-color: #fdf2e9; --card-bg: #fae5d3; --sidebar-bg: #3e2723;
+            --text-dark: #4a2320; --text-light: #e67e22; --primary: #d35400;
+            --green: #27ae60; --red: #c0392b;
+        }
+
+        body { background-color: var(--bg-color); color: var(--text-dark); overflow-x: hidden; }
+
+        .header {
+            background: var(--bg-color); padding: 15px 20px; display: flex; justify-content: space-between;
+            align-items: center; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .menu-icon { font-size: 24px; color: var(--text-dark); cursor: pointer; }
+        .admin-profile { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 14px;}
+        .admin-profile img { width: 30px; height: 30px; border-radius: 50%; }
+
+        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 99; display: none; }
+        .sidebar-overlay.active { display: block; }
+        .sidebar { position: fixed; top: 0; left: -250px; width: 250px; height: 100%; background: var(--sidebar-bg); z-index: 100; transition: 0.3s; padding-top: 20px; }
+        .sidebar.active { left: 0; }
+        .sidebar-logo { color: white; font-size: 20px; font-weight: bold; text-align: center; margin-bottom: 30px; display: flex; align-items: center; justify-content: center; gap: 10px;}
+        .sidebar-logo i { color: var(--text-light); }
+        .nav-item { padding: 15px 20px; color: #ccc; display: flex; align-items: center; gap: 15px; font-size: 14px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .nav-item:hover, .nav-item.active { background: var(--primary); color: white; border-radius: 0 20px 20px 0; margin-right: 20px; }
+
+        .screen { display: none; padding: 20px; padding-bottom: 50px; }
+        .screen.active { display: block; }
+        .screen-title { font-size: 18px; font-weight: 900; text-transform: uppercase; margin-bottom: 20px; color: var(--sidebar-bg); }
+
+        .stats-top { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: var(--card-bg); padding: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .stat-box h4 { font-size: 12px; color: var(--sidebar-bg); margin-bottom: 5px; }
+        .stat-box .val { font-size: 22px; font-weight: 900; }
+        
+        .chart-box { background: var(--card-bg); padding: 20px; border-radius: 12px; height: 200px; display: flex; align-items: flex-end; justify-content: space-between; gap: 5px; margin-bottom: 20px;}
+        .bar-group { display: flex; gap: 2px; height: 100%; align-items: flex-end; flex: 1; justify-content: center;}
+        .bar { width: 12px; border-radius: 3px 3px 0 0; }
+        .bar.dark { background: var(--sidebar-bg); }
+        .bar.light { background: var(--primary); }
+
+        .search-bar { width: 100%; padding: 12px 15px; border-radius: 10px; border: 1px solid #e0c3a8; background: var(--card-bg); margin-bottom: 15px; outline: none; color: var(--text-dark); }
+        .user-list { display: flex; flex-direction: column; gap: 10px; }
+        .user-item { background: var(--card-bg); padding: 12px 15px; border-radius: 10px; display: flex; align-items: center; gap: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; }
+        .user-item img { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--sidebar-bg); }
+        .user-info { flex: 1; }
+        .user-name { font-weight: bold; font-size: 15px; }
+        .user-email { font-size: 11px; color: #777; }
+        .badge { padding: 4px 8px; border-radius: 8px; font-size: 10px; font-weight: bold; color: white; }
+        .bg-green { background: var(--green); }
+        .bg-red { background: var(--red); }
+
+        .deposit-item { background: var(--card-bg); padding: 15px; border-radius: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .dep-top { display: flex; justify-content: space-between; margin-bottom: 10px; align-items: center; }
+        .dep-name { font-weight: bold; font-size: 14px; }
+        .dep-amount { font-size: 16px; font-weight: 900; color: var(--primary); }
+        .dep-time { font-size: 11px; color: #777; margin-bottom: 15px; }
+        .dep-actions { display: flex; gap: 10px; }
+        .dep-actions button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: bold; color: white; cursor: pointer; }
+        .btn-duyet { background: var(--green); }
+        .btn-tuchoi { background: var(--red); }
+
+        .top-action { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .btn-add { background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
+        .product-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .product-card { background: var(--card-bg); border-radius: 12px; padding: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #e0c3a8; }
+        .product-card img { width: 60px; height: 60px; border-radius: 10px; margin-bottom: 10px; object-fit: cover;}
+        .product-name { font-weight: bold; font-size: 14px; margin-bottom: 5px; }
+        .product-price { color: var(--primary); font-size: 12px; font-weight: bold; margin-bottom: 15px; }
+        .product-actions { display: flex; gap: 5px; }
+        .product-actions button { flex: 1; padding: 6px; border: none; border-radius: 5px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .btn-edit { background: var(--sidebar-bg); color: white; }
+        .btn-del { background: transparent; color: var(--red); border: 1px solid var(--red); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 200; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--bg-color); width: 85%; max-width: 350px; border-radius: 15px; padding: 20px; text-align: center; border: 2px solid var(--sidebar-bg); }
+        .modal-content img { width: 60px; height: 60px; border-radius: 50%; margin-bottom: 10px; border: 2px solid var(--primary);}
+        .modal-name { font-size: 18px; font-weight: bold; margin-bottom: 5px; color: var(--sidebar-bg); }
+        .modal-bal { font-size: 20px; font-weight: 900; color: var(--primary); margin-bottom: 20px; }
+        .modal-content button { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; color: white; }
+        .btn-tru-tien { background: var(--sidebar-bg); }
+        .btn-ban-acc { background: var(--red); }
+        .btn-close-modal { background: #ccc !important; color: black !important; margin-bottom: 0 !important; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <i class="fa-solid fa-bars menu-icon" onclick="toggleSidebar()"></i>
+        <div class="admin-profile">
+            <i class="fa-solid fa-bell" style="color: var(--primary);"></i>
+            <img src="https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg" alt="Admin">
+            <span>Admin</span>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <i class="fa-solid fa-dragon"></i> ADMIN PANEL
+        </div>
+        <div class="nav-item active" onclick="switchTab('stats', this)">
+            <i class="fa-solid fa-chart-pie"></i> Thống kê tổng quan
+        </div>
+        <div class="nav-item" onclick="switchTab('users', this)">
+            <i class="fa-solid fa-users"></i> Danh sách tài khoản
+        </div>
+        <div class="nav-item" onclick="switchTab('deposits', this)">
+            <i class="fa-solid fa-money-bill-transfer"></i> Duyệt tiền
+        </div>
+        <div class="nav-item" onclick="switchTab('products', this)">
+            <i class="fa-solid fa-gamepad"></i> Quản lý sản phẩm
+        </div>
+    </div>
+
+    <div id="screen-stats" class="screen active">
+        <div class="screen-title">Thống Kê Tổng Quan</div>
+        <div class="stats-top">
+            <div class="stat-box">
+                <h4>Người dùng mới</h4>
+                <div class="val" id="total-users">0</div>
+                <i class="fa-solid fa-user" style="color: var(--primary); float: right; margin-top: -15px;"></i>
+            </div>
+            <div class="stat-box">
+                <h4>Tổng tiền nạp</h4>
+                <div class="val" id="total-money">0đ</div>
+                <i class="fa-solid fa-wallet" style="color: var(--primary); float: right; margin-top: -15px;"></i>
+            </div>
+        </div>
+        <h4 style="margin-bottom: 10px; font-size: 13px; color: var(--sidebar-bg);">LƯU LƯỢNG TRUY CẬP</h4>
+        <div class="chart-box">
+            <div class="bar-group"><div class="bar dark" style="height: 60%;"></div><div class="bar light" style="height: 40%;"></div></div>
+            <div class="bar-group"><div class="bar dark" style="height: 80%;"></div><div class="bar light" style="height: 50%;"></div></div>
+            <div class="bar-group"><div class="bar dark" style="height: 50%;"></div><div class="bar light" style="height: 90%;"></div></div>
+            <div class="bar-group"><div class="bar dark" style="height: 30%;"></div><div class="bar light" style="height: 70%;"></div></div>
+            <div class="bar-group"><div class="bar dark" style="height: 90%;"></div><div class="bar light" style="height: 60%;"></div></div>
+        </div>
+    </div>
+
+    <div id="screen-users" class="screen">
+        <div class="screen-title">Danh Sách Tài Khoản</div>
+        <input type="text" class="search-bar" placeholder="🔍 Tìm kiếm tài khoản...">
+        <div class="user-list" id="user-list-container"></div>
+    </div>
+
+    <div id="screen-deposits" class="screen">
+        <div class="screen-title">Duyệt Tiền Nạp</div>
+        <div id="deposit-list-container">
+            </div>
+    </div>
+
+    <div id="screen-products" class="screen">
+        <div class="top-action">
+            <div class="screen-title" style="margin-bottom: 0;">Quản Lý Game</div>
+            <button class="btn-add"><i class="fa-solid fa-plus"></i> THÊM GAME</button>
+        </div>
+        <div class="product-grid">
+            <div class="product-card">
+                <img src="https://i.pinimg.com/736x/21/df/b9/21dfb9b66d405786ed04ca4d2e825a0a.jpg" alt="Sunwin">
+                <div class="product-name">Sunwin VIP</div>
+                <div class="product-price">Sảnh Mặc Định</div>
+                <div class="product-actions"><button class="btn-edit"><i class="fa-solid fa-pen"></i></button><button class="btn-del"><i class="fa-solid fa-trash"></i></button></div>
+            </div>
+            <div class="product-card">
+                <img src="https://i.pinimg.com/736x/87/b9/6d/87b96dc63eeb6d2eb1b0c03da6b31e9c.jpg" alt="789Club">
+                <div class="product-name">789Club</div>
+                <div class="product-price">Sảnh Mặc Định</div>
+                <div class="product-actions"><button class="btn-edit"><i class="fa-solid fa-pen"></i></button><button class="btn-del"><i class="fa-solid fa-trash"></i></button></div>
+            </div>
+            <div class="product-card">
+                <div style="font-size: 30px; color: var(--primary); margin-bottom: 15px;"><i class="fa-solid fa-key"></i></div>
+                <div class="product-name">Key 7 Ngày</div>
+                <div class="product-price">120,000 VNĐ</div>
+                <div class="product-actions"><button class="btn-edit"><i class="fa-solid fa-pen"></i></button><button class="btn-del"><i class="fa-solid fa-trash"></i></button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="user-action-modal">
+        <div class="modal-content">
+            <img src="https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg" alt="Avatar">
+            <div class="modal-name" id="modal-u-name">Tên User</div>
+            <div class="modal-bal" id="modal-u-bal">0 VNĐ</div>
+            <button class="btn-tru-tien" onclick="deductMoney()"><i class="fa-solid fa-minus"></i> TRỪ TIỀN</button>
+            <button class="btn-tru-tien" onclick="addMoney()" style="background: var(--green);"><i class="fa-solid fa-plus"></i> CỘNG TIỀN</button>
+            <button class="btn-ban-acc" onclick="banUser()"><i class="fa-solid fa-ban"></i> KHÓA TÀI KHOẢN</button>
+            <button class="btn-close-modal" onclick="closeUserModal()">ĐÓNG</button>
+        </div>
+    </div>
+
+        <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // 1. KẾT NỐI VỚI GOOGLE (DÙNG CHUNG CHÌA KHÓA)
+        const firebaseConfig = {
+            apiKey: "AIzaSyAGxh2jjHkfjPrf5ZtsaNca36cLplLRbAQ",
+            authDomain: "quantool2026.firebaseapp.com",
+            databaseURL: "https://quantool2026-default-rtdb.firebaseio.com",
+            projectId: "quantool2026",
+            storageBucket: "quantool2026.firebasestorage.app",
+            messagingSenderId: "43577378801",
+            appId: "1:43577378801:web:9293ec86d11d5c789c6650"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let selectedUserForAction = ""; 
+
+        // ================= GIÁM SÁT DỮ LIỆU REALTIME =================
+        // Hệ thống sẽ tự động chạy lại hàm này ngay khi có 1 người đăng ký hoặc bị thay đổi tiền
+        database.ref('database_nguoidung').on('value', (snapshot) => {
+            let dataStore = snapshot.val() || {};
+            let container = document.getElementById('user-list-container');
+            container.innerHTML = ""; 
+
+            let count = 0; let totalMoney = 0;
+            for (let username in dataStore) {
+                count++;
+                let user = dataStore[username];
+                totalMoney += parseInt(user.balance || 0);
+
+                let badgeClass = user.banned ? 'bg-red' : 'bg-green';
+                let badgeText = user.banned ? 'Bị Khóa' : 'Hoạt động';
+
+                container.innerHTML += `
+                    <div class="user-item" onclick="openUserModal('${username}')">
+                        <img src="https://i.pinimg.com/736x/8b/16/7a/8b167af653c2399dd93b952a48740620.jpg">
+                        <div class="user-info">
+                            <div class="user-name">${username} <span class="badge ${badgeClass}" style="float: right;">${badgeText}</span></div>
+                            <div class="user-email">${user.email} - Số dư: <b>${parseInt(user.balance).toLocaleString('vi-VN')}đ</b></div>
+                        </div>
+                    </div>`;
+            }
+            if(count === 0) container.innerHTML = "<p style='text-align:center; color:#888;'>Chưa có ai đăng ký!</p>";
+            
+            // Cập nhật thống kê
+            document.getElementById('total-users').innerText = count;
+            document.getElementById('total-money').innerText = totalMoney.toLocaleString('vi-VN') + "đ";
+        });
+
+        // Giám sát lệnh nạp tiền tự động
+        database.ref('database_naptien').on('value', (snapshot) => {
+            let depositStore = snapshot.val() || {};
+            let container = document.getElementById('deposit-list-container');
+            container.innerHTML = "";
+
+            // Chỉ lọc những lệnh 'pending'
+            let pendingDeposits = Object.values(depositStore).filter(d => d.status === 'pending');
+            
+            if (pendingDeposits.length === 0) {
+                container.innerHTML = "<p style='text-align:center; color:#888; margin-top: 30px;'><i class='fa-solid fa-box-open fa-2x'></i><br>Không có lệnh nạp nào chờ duyệt.</p>";
+                return;
+            }
+
+            // Sắp xếp lệnh mới nhất lên đầu
+            pendingDeposits.sort((a,b) => b.id - a.id);
+
+            for (let dep of pendingDeposits) {
+                container.innerHTML += `
+                    <div class="deposit-item">
+                        <div class="dep-top">
+                            <span class="dep-name">${dep.user.toUpperCase()}</span>
+                            <span class="dep-amount">+${dep.amount.toLocaleString('vi-VN')}đ</span>
+                        </div>
+                        <div class="dep-time">Mã: ${dep.memo} - ${dep.time}</div>
+                        <div class="dep-actions">
+                            <button class="btn-duyet" onclick="approveDeposit(${dep.id}, '${dep.user}', ${dep.amount})">Duyệt</button>
+                            <button class="btn-tuchoi" onclick="rejectDeposit(${dep.id})">Từ chối</button>
+                        </div>
+                    </div>`;
+            }
+        });
+
+        // ================= CÁC CHỨC NĂNG ADMIN =================
+        function approveDeposit(id, username, amount) {
+            // Đổi trạng thái hóa đơn thành approved
+            database.ref('database_naptien/' + id).update({ status: 'approved' });
+            
+            // Lấy số dư hiện tại của khách và cộng thêm tiền
+            database.ref('database_nguoidung/' + username + '/balance').once('value', (snap) => {
+                let currentBal = snap.val() || 0;
+                database.ref('database_nguoidung/' + username).update({ balance: currentBal + amount });
+                alert(`✅ Đã CỘNG ${amount.toLocaleString('vi-VN')}đ cho ${username}!`);
+            });
+        }
+
+        function rejectDeposit(id) {
+            if(confirm("HỦY TỪ CHỐI lệnh nạp tiền này?")) {
+                database.ref('database_naptien/' + id).update({ status: 'rejected' });
+            }
+        }
+
+        function deductMoney() {
+            let amount = prompt("Nhập số tiền muốn TRỪ của " + selectedUserForAction + ":");
+            if(amount && !isNaN(amount)) {
+                database.ref('database_nguoidung/' + selectedUserForAction + '/balance').once('value', (snap) => {
+                    let curBal = snap.val() || 0;
+                    if(amount > curBal) { alert("Lỗi: Trừ lố số dư!"); return; }
+                    database.ref('database_nguoidung/' + selectedUserForAction).update({ balance: curBal - parseInt(amount) });
+                    alert("Đã trừ!"); closeUserModal();
+                });
+            }
+        }
+
+        function addMoney() {
+            let amount = prompt("Nhập số tiền muốn CỘNG cho " + selectedUserForAction + ":");
+            if(amount && !isNaN(amount)) {
+                database.ref('database_nguoidung/' + selectedUserForAction + '/balance').once('value', (snap) => {
+                    let curBal = snap.val() || 0;
+                    database.ref('database_nguoidung/' + selectedUserForAction).update({ balance: curBal + parseInt(amount) });
+                    alert("Đã cộng!"); closeUserModal();
+                });
+            }
+        }
+
+        function banUser() {
+            if(confirm("Khóa tài khoản " + selectedUserForAction + "?")) {
+                database.ref('database_nguoidung/' + selectedUserForAction).update({ banned: true });
+                alert("Đã khóa!"); closeUserModal();
+            }
+        }
+
+        function openUserModal(username) {
+            selectedUserForAction = username; 
+            database.ref('database_nguoidung/' + username).once('value', (snap) => {
+                let user = snap.val();
+                document.getElementById('modal-u-name').innerText = username.toUpperCase();
+                document.getElementById('modal-u-bal').innerText = parseInt(user.balance).toLocaleString('vi-VN') + " VNĐ";
+                document.getElementById('user-action-modal').classList.add('active');
+            });
+        }
+
+        function closeUserModal() { document.getElementById('user-action-modal').classList.remove('active'); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('sidebar-overlay').classList.toggle('active'); }
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active')); element.classList.add('active');
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active')); document.getElementById('screen-' + tabId).classList.add('active');
+            document.getElementById('sidebar').classList.remove('active'); document.getElementById('sidebar-overlay').classList.remove('active');
+        }
+    </script>
+
+</body>
+</html>
